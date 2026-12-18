@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://gusvnd7-wq.github.io/calc/sitemap.xml

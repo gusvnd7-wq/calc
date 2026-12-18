@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>대출 이자 계산기 - 원리금균등·원금균등·만기일시 월 상환액 | 생활 계산기</title>
+<meta name="description" content="대출 금액, 연 이자율, 기간만 넣으면 원리금균등·원금균등·만기일시 상환 방식별 월 상환액과 총이자, 회차별 상환표를 바로 보여 주는 무료 대출 이자 계산기입니다.">
+<link rel="canonical" href="https://gusvnd7-wq.github.io/calc/loan.html">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="in"><a class="logo" href="./">생활 계산기</a><nav><a href="loan.html">대출 이자</a><a href="savings.html">예금·적금</a><a href="severance.html">퇴직금</a></nav></div></header>
+<main>
+<h1>대출 이자 계산기</h1>
+<p class="lead">빌릴 돈, 연 이자율, 갚는 기간을 넣으면 상환 방식별로 매달 낼 돈과 총이자를 계산합니다.</p>
+<div class="card">
+<label for="p">대출 금액(원)</label>
+<input id="p" data-money inputmode="numeric" value="100,000,000">
+<div class="row">
+<div><label for="r">연 이자율(%)</label><input id="r" inputmode="decimal" value="4.5"></div>
+<div><label for="n">대출 기간(개월)</label><input id="n" inputmode="numeric" value="360"><div class="hint">30년 = 360개월</div></div>
+</div>
+<label for="m">상환 방식</label>
+<select id="m"><option value="eq">원리금균등 (매달 같은 금액)</option><option value="pr">원금균등 (원금을 똑같이 나눔)</option><option value="bl">만기일시 (이자만 내다 끝에 원금)</option></select>
+<button onclick="calc()">계산하기</button>
+</div>
+<div class="card result" id="out">
+<div class="note" id="first-label">첫 달 상환액</div>
+<div class="big" id="first"></div>
+<div class="sum" style="margin-top:10px">
+<div><span>총 상환액</span><b id="tot"></b></div>
+<div><span>총이자</span><b id="int"></b></div>
+<div><span>마지막 달 상환액</span><b id="last"></b></div>
+</div>
+<div class="tbl-wrap"><table><thead><tr><th>회차</th><th>상환액</th><th>원금</th><th>이자</th><th>남은 원금</th></tr></thead><tbody id="tb"></tbody></table></div>
+</div>
+<div class="card">
+<h2 style="font-size:18px;margin:0 0 8px">상환 방식 차이</h2>
+<p class="note"><b>원리금균등</b>은 원금과 이자를 합친 금액이 매달 같아 생활비 계획을 세우기 쉽습니다. <b>원금균등</b>은 처음에 많이 내고 점점 줄어들며, 같은 조건이면 총이자가 원리금균등보다 적습니다. <b>만기일시</b>는 매달 이자만 내고 마지막 달에 원금을 한꺼번에 갚기 때문에 총이자가 가장 많습니다.</p>
+<p class="note">계산식: 월 이자율 = 연 이자율 ÷ 12. 원리금균등 월 상환액 = 원금 × 월이율 × (1+월이율)<sup>기간</sup> ÷ ((1+월이율)<sup>기간</sup> − 1).</p>
+<p class="note">실제 은행 상환액은 일 단위 이자 계산, 중도상환수수료, 변동금리 때문에 조금 다를 수 있습니다. 참고용으로 쓰세요.</p>
+</div>
+</main>
+<footer>이 계산기는 입력한 값으로만 계산하며 어떤 정보도 저장하거나 보내지 않습니다.</footer>
+<script>
+// 공용: 숫자 입력에 쉼표, 원 단위 표기
+function num(id){const v=document.getElementById(id).value.replace(/[^0-9.]/g,'');return v===''?0:parseFloat(v)}
+function won(n){return Math.round(n).toLocaleString('ko-KR')+'원'}
+function commaInputs(){document.querySelectorAll('input[data-money]').forEach(el=>{el.addEventListener('input',()=>{const raw=el.value.replace(/[^0-9]/g,'');el.value=raw?parseInt(raw,10).toLocaleString('ko-KR'):''})})}
+document.addEventListener('DOMContentLoaded',commaInputs);
+</script>
+<script>
+function calc(){
+ const P=num('p'),R=num('r')/100/12,N=Math.round(num('n')),m=document.getElementById('m').value;
+ if(!P||!N){alert('대출 금액과 기간을 넣어 주세요');return}
+ let bal=P,rows=[],tot=0,ti=0;
+ const pay=R===0?P/N:P*R*Math.pow(1+R,N)/(Math.pow(1+R,N)-1);
+ for(let i=1;i<=N;i++){
+  const it=bal*R;let pr;
+  if(m==='eq')pr=pay-it; else if(m==='pr')pr=P/N; else pr=(i===N?bal:0);
+  if(i===N)pr=bal;
+  bal-=pr;const amt=pr+it;tot+=amt;ti+=it;rows.push([i,amt,pr,it,Math.max(bal,0)]);
+ }
+ document.getElementById('first').textContent=won(rows[0][1]);
+ document.getElementById('tot').textContent=won(tot);
+ document.getElementById('int').textContent=won(ti);
+ document.getElementById('last').textContent=won(rows[N-1][1]);
+ document.getElementById('tb').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${won(r[1])}</td><td>${won(r[2])}</td><td>${won(r[3])}</td><td>${won(r[4])}</td></tr>`).join('');
+ document.getElementById('out').classList.add('on');
+}
+</script>
+</body>
+</html>
